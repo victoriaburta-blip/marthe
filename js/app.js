@@ -12,9 +12,16 @@
     gemischt:   {
       name: 'Gemischt',
       files: ['cards/analysis.json', 'cards/geometrie.json', 'cards/stochastik.json'],
-      ready: false
+      ready: true
     }
   };
+
+  // Runden in „Gemischt“: Fragen aus allen Themen, jedes Mal andere.
+  var MIX_ROUNDS = [
+    { name: 'Kurze Runde', size: 10 },
+    { name: 'Normale Runde', size: 20 },
+    { name: 'Lange Runde', size: 30 }
+  ];
 
   var $ = function (id) { return document.getElementById(id); };
   var state = Store.load();
@@ -22,6 +29,7 @@
   var deck = { key: null, name: '', cards: [], chapters: [] };
   var chapterCards = [];            // Fragen des gewählten Kapitels
   var chapterKey = '';              // z. B. "geometrie:vektoren"
+  var mixSize = 0;                  // > 0: gemischte Runde mit so vielen Fragen
   var session = null;
   var lastWrong = [];               // falsch beantwortete Karten der letzten Runde
   var wipBack = null;               // wohin „Zurück“ auf dem Baustellen-Screen führt
@@ -115,12 +123,15 @@
   // ---------- Startseite ----------
   function renderStart() {
     $('start-streak').textContent = '🔥 ' + Store.currentStreak(state);
+    var total = 0;
     ['analysis', 'geometrie'].forEach(function (key) {
       var d = deckCache['cards/' + key + '.json'];
       var n = d ? d.cards.length : -1;
+      if (n > 0) total += n;
       $('tile-' + key + '-sub').textContent =
         n < 0 ? '' : n === 0 ? 'noch keine Fragen' : n + (n === 1 ? ' Frage' : ' Fragen');
     });
+    $('tile-gemischt-sub').textContent = total ? 'aus ' + total + ' Fragen' : '';
   }
 
   function goStart() {
@@ -151,39 +162,59 @@
 
     var list = $('chapters');
     list.textContent = '';
+
+    // Gemischt: Auswahl der Rundenlänge statt Kapitel
+    if (deck.key === 'gemischt') {
+      MIX_ROUNDS.forEach(function (r) {
+        var n = Math.min(r.size, deck.cards.length);
+        list.appendChild(menuButton(r.name,
+          n ? n + (n === 1 ? ' Frage' : ' Fragen') : 'noch keine Fragen',
+          n ? '' : ' chapter-empty',
+          function () { openRound(r); }));
+      });
+      return;
+    }
+
     var entries = deck.chapters.map(function (c) { return { id: c.id, name: c.name, all: false }; });
     entries.push({ id: ALL_CHAPTERS, name: 'Alle Kapitel', all: true });
 
     entries.forEach(function (ch) {
       var cards = cardsOfChapter(ch.id);
       var review = Store.reviewCount(state, cards);
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'chapter' + (ch.all ? ' chapter-all' : '') + (cards.length ? '' : ' chapter-empty');
-
-      var name = document.createElement('span');
-      name.className = 'chapter-name';
-      name.textContent = ch.name;
-      var sub = document.createElement('span');
-      sub.className = 'chapter-sub';
-      sub.textContent = cards.length
-        ? cards.length + (cards.length === 1 ? ' Frage' : ' Fragen') +
-          (review ? ' · ' + review + ' zum Wiederholen' : '')
-        : 'noch keine Fragen';
-      var text = document.createElement('span');
-      text.className = 'chapter-text';
-      text.appendChild(name);
-      text.appendChild(sub);
-      var arrow = document.createElement('span');
-      arrow.className = 'chapter-arrow';
-      arrow.setAttribute('aria-hidden', 'true');
-      arrow.textContent = '›';
-
-      btn.appendChild(text);
-      btn.appendChild(arrow);
-      btn.addEventListener('click', function () { openChapter(ch); });
-      list.appendChild(btn);
+      list.appendChild(menuButton(ch.name,
+        cards.length
+          ? cards.length + (cards.length === 1 ? ' Frage' : ' Fragen') +
+            (review ? ' · ' + review + ' zum Wiederholen' : '')
+          : 'noch keine Fragen',
+        (ch.all ? ' chapter-all' : '') + (cards.length ? '' : ' chapter-empty'),
+        function () { openChapter(ch); }));
     });
+  }
+
+  function menuButton(title, subText, extraClass, onClick) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chapter' + extraClass;
+
+    var name = document.createElement('span');
+    name.className = 'chapter-name';
+    name.textContent = title;
+    var sub = document.createElement('span');
+    sub.className = 'chapter-sub';
+    sub.textContent = subText;
+    var text = document.createElement('span');
+    text.className = 'chapter-text';
+    text.appendChild(name);
+    text.appendChild(sub);
+    var arrow = document.createElement('span');
+    arrow.className = 'chapter-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '›';
+
+    btn.appendChild(text);
+    btn.appendChild(arrow);
+    btn.addEventListener('click', onClick);
+    return btn;
   }
 
   function openChapter(ch) {
@@ -195,6 +226,19 @@
     }
     chapterCards = cards;
     chapterKey = deck.key + ':' + ch.id;
+    mixSize = 0;
+    startNewSession();
+  }
+
+  function openRound(r) {
+    if (!deck.cards.length) {
+      showWip(r.name, 'Es gibt noch keine Fragen. Schau bald wieder vorbei!',
+        'Zurück zu ' + deck.name, goTopic);
+      return;
+    }
+    chapterCards = deck.cards;
+    chapterKey = deck.key;
+    mixSize = r.size;
     startNewSession();
   }
 
@@ -222,8 +266,13 @@
   }
 
   function startNewSession() {
-    // Alle Fragen des Kapitels, jedes Mal in einer anderen Reihenfolge
-    startSession(Store.shuffledOrder(state, chapterKey, chapterCards), false);
+    if (mixSize) {
+      // Gemischte Runde: Fragen, die zuletzt noch nicht dran waren
+      startSession(Store.drawMixed(state, chapterKey, chapterCards, mixSize), false);
+    } else {
+      // Alle Fragen des Kapitels, jedes Mal in einer anderen Reihenfolge
+      startSession(Store.shuffledOrder(state, chapterKey, chapterCards), false);
+    }
   }
 
   function shuffle(list) {

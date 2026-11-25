@@ -5,8 +5,8 @@ kurze tägliche Sessions mit Multiple-Choice-Fragen, Leitner-System und Streak.
 Reines HTML/CSS/JavaScript, kein Framework, kein Backend, keine Tracker.
 
 Auf der Startseite wählt man: **Analysis, Geometrie, Stochastik** oder **Gemischt**.
-Freigeschaltet sind **Geometrie** und **Analysis** (Kapitel angelegt, Fragen folgen); die anderen zeigen „Diese Seite wird
-noch bearbeitet“.
+Freigeschaltet sind **Geometrie**, **Analysis** (Kapitel angelegt, Fragen folgen) und
+**Gemischt**; Stochastik zeigt „Diese Seite wird noch bearbeitet“.
 
 ## Ordnerstruktur
 
@@ -134,7 +134,7 @@ In der passenden Datei in `cards/` einen Eintrag ergänzen:
 2. In `js/app.js` ganz oben in `TOPICS` beim Thema `ready: true` setzen.
    „Gemischt“ lädt automatisch die Karten aller drei Themen.
 3. Neue Datei in `sw.js` in die Liste `PRECACHE` eintragen.
-4. In `sw.js` die Versionsnummer erhöhen (z. B. `marthe-v18` → `marthe-v19`), damit
+4. In `sw.js` die Versionsnummer erhöhen (z. B. `marthe-v19` → `marthe-v20`), damit
    installierte Apps alles neu laden. Das gilt nach **jeder** Änderung an den
    App-Dateien.
 
@@ -154,6 +154,11 @@ In der passenden Datei in `cards/` einen Eintrag ergänzen:
   Box 1 kommt jede Session dran, Box 2 jede 2., Box 3 jede 4. Session.
   Die Boxen werden im Hintergrund mitgeführt, aber derzeit nicht angezeigt und
   nicht zur Auswahl der Fragen genutzt (eine Session enthält immer alle Fragen).
+- **Gemischt:** Man wählt eine kurze (10), normale (20) oder lange Runde (30 Fragen).
+  Die Fragen kommen aus allen freigeschalteten Themen. Die App zieht sie wie von einem
+  Kartenstapel: zuerst Fragen, die in „Gemischt“ noch nicht dran waren; erst wenn alle
+  einmal dran waren, beginnt ein neuer Durchgang. So kommen jedes Mal andere Fragen.
+  Die Länge der Runden steht in `js/app.js` ganz oben (`MIX_ROUNDS`).
 - **Streak** (gilt themenübergreifend): steigt um 1, wenn an einem neuen Tag eine
   Session abgeschlossen wird; fällt auf 0, wenn ein ganzer Tag ausgelassen wurde.
 

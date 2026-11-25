@@ -16,6 +16,7 @@
       cards: {},          // { [cardId]: { box: 1..3, last: sessionNr } }
       review: [],         // ids „zum Wiederholen“ (mindestens einmal falsch beantwortet)
       lastOrder: {},      // { [kapitel]: "id,id,…" } Reihenfolge der letzten Session
+      drawn: {},          // { [gemischt]: [ids] } in diesem Durchgang schon gezogene Fragen
       sessions: 0,        // Anzahl begonnener Sessions
       streak: 0,
       lastDay: null       // "YYYY-MM-DD" der letzten abgeschlossenen Session
@@ -43,6 +44,14 @@
     if (raw.lastOrder && typeof raw.lastOrder === 'object') {
       Object.keys(raw.lastOrder).forEach(function (k) {
         if (k.length <= 64 && typeof raw.lastOrder[k] === 'string') s.lastOrder[k] = raw.lastOrder[k].slice(0, 4000);
+      });
+    }
+    if (raw.drawn && typeof raw.drawn === 'object') {
+      Object.keys(raw.drawn).forEach(function (k) {
+        if (k.length > 64 || !Array.isArray(raw.drawn[k])) return;
+        s.drawn[k] = raw.drawn[k].filter(function (id, i, arr) {
+          return typeof id === 'string' && id.length <= 64 && arr.indexOf(id) === i;
+        }).slice(0, 2000);
       });
     }
     s.sessions = Math.max(0, parseInt(raw.sessions, 10) || 0);
@@ -156,6 +165,38 @@
     return list;
   }
 
+  function shuffle(list) {
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+    return list;
+  }
+
+  // Zieht n Fragen wie von einem Kartenstapel: zuerst die, die in diesem Durchgang
+  // noch nicht dran waren. Sind alle einmal dran gewesen, beginnt ein neuer Durchgang.
+  // Neu hinzugekommene Fragen zählen automatisch als „noch nicht dran“.
+  function drawMixed(state, key, cards, n) {
+    var ids = cards.map(function (c) { return c.id; });
+    var drawn = (state.drawn[key] || []).filter(function (id) { return ids.indexOf(id) !== -1; });
+    var pick = shuffle(cards.filter(function (c) { return drawn.indexOf(c.id) === -1; })).slice(0, n);
+    var pickedIds = pick.map(function (c) { return c.id; });
+
+    if (pick.length < n) {
+      // Stapel leer: neuer Durchgang, Rest mit anderen Fragen auffüllen (ohne Doppelte in der Runde)
+      var refill = shuffle(cards.filter(function (c) { return pickedIds.indexOf(c.id) === -1; }))
+        .slice(0, n - pick.length);
+      drawn = refill.map(function (c) { return c.id; });
+      pick = pick.concat(refill);
+    } else {
+      drawn = drawn.concat(pickedIds);
+    }
+
+    state.drawn[key] = drawn;
+    save(state);
+    return shuffle(pick);
+  }
+
   // ---------- Zum Wiederholen ----------
   function setReview(state, id, on) {
     var i = state.review.indexOf(id);
@@ -208,6 +249,7 @@
     startSession: startSession,
     rate: rate,
     shuffledOrder: shuffledOrder,
+    drawMixed: drawMixed,
     setReview: setReview,
     reviewCount: reviewCount,
     completeSession: completeSession,
