@@ -134,7 +134,7 @@ In der passenden Datei in `cards/` einen Eintrag ergänzen:
 2. In `js/app.js` ganz oben in `TOPICS` beim Thema `ready: true` setzen.
    „Gemischt“ lädt automatisch die Karten aller drei Themen.
 3. Neue Datei in `sw.js` in die Liste `PRECACHE` eintragen.
-4. In `sw.js` die Versionsnummer erhöhen (z. B. `marthe-v19` → `marthe-v20`), damit
+4. In `sw.js` die Versionsnummer erhöhen (z. B. `marthe-v20` → `marthe-v21`), damit
    installierte Apps alles neu laden. Das gilt nach **jeder** Änderung an den
    App-Dateien.
 

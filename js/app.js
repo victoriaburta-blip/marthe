@@ -123,15 +123,12 @@
   // ---------- Startseite ----------
   function renderStart() {
     $('start-streak').textContent = '🔥 ' + Store.currentStreak(state);
-    var total = 0;
     ['analysis', 'geometrie'].forEach(function (key) {
       var d = deckCache['cards/' + key + '.json'];
       var n = d ? d.cards.length : -1;
-      if (n > 0) total += n;
       $('tile-' + key + '-sub').textContent =
         n < 0 ? '' : n === 0 ? 'noch keine Fragen' : n + (n === 1 ? ' Frage' : ' Fragen');
     });
-    $('tile-gemischt-sub').textContent = total ? 'aus ' + total + ' Fragen' : '';
   }
 
   function goStart() {
