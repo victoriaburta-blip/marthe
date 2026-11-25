@@ -30,6 +30,7 @@
   var chapterCards = [];            // Fragen des gewählten Kapitels
   var chapterKey = '';              // z. B. "geometrie:vektoren"
   var mixSize = 0;                  // > 0: gemischte Runde mit so vielen Fragen
+  var reviewMode = false;           // Runde aus „Fragen zum Wiederholen“
   var session = null;
   var lastWrong = [];               // falsch beantwortete Karten der letzten Runde
   var wipBack = null;               // wohin „Zurück“ auf dem Baustellen-Screen führt
@@ -169,23 +170,30 @@
           n ? '' : ' chapter-empty',
           function () { openRound(r); }));
       });
-      return;
+    } else {
+      var entries = deck.chapters.map(function (c) { return { id: c.id, name: c.name, all: false }; });
+      entries.push({ id: ALL_CHAPTERS, name: 'Alle Kapitel', all: true });
+
+      entries.forEach(function (ch) {
+        var cards = cardsOfChapter(ch.id);
+        var review = Store.reviewCards(state, deck.key, cards).length;
+        list.appendChild(menuButton(ch.name,
+          cards.length
+            ? cards.length + (cards.length === 1 ? ' Frage' : ' Fragen') +
+              (review ? ' · ' + review + ' zum Wiederholen' : '')
+            : 'noch keine Fragen',
+          (ch.all ? ' chapter-all' : '') + (cards.length ? '' : ' chapter-empty'),
+          function () { openChapter(ch); }));
+      });
     }
 
-    var entries = deck.chapters.map(function (c) { return { id: c.id, name: c.name, all: false }; });
-    entries.push({ id: ALL_CHAPTERS, name: 'Alle Kapitel', all: true });
-
-    entries.forEach(function (ch) {
-      var cards = cardsOfChapter(ch.id);
-      var review = Store.reviewCount(state, cards);
-      list.appendChild(menuButton(ch.name,
-        cards.length
-          ? cards.length + (cards.length === 1 ? ' Frage' : ' Fragen') +
-            (review ? ' · ' + review + ' zum Wiederholen' : '')
-          : 'noch keine Fragen',
-        (ch.all ? ' chapter-all' : '') + (cards.length ? '' : ' chapter-empty'),
-        function () { openChapter(ch); }));
-    });
+    // Ganz unten: heute falsch beantwortete Fragen dieses Menüs (nur wenn es welche gibt)
+    var toReview = Store.reviewCards(state, deck.key, deck.cards).length;
+    if (toReview) {
+      list.appendChild(menuButton('Fragen zum Wiederholen',
+        toReview + (toReview === 1 ? ' Frage' : ' Fragen') + ' von heute',
+        ' chapter-review', openReviewList));
+    }
   }
 
   function menuButton(title, subText, extraClass, onClick) {
@@ -224,6 +232,14 @@
     chapterCards = cards;
     chapterKey = deck.key + ':' + ch.id;
     mixSize = 0;
+    reviewMode = false;
+    startNewSession();
+  }
+
+  function openReviewList() {
+    chapterKey = deck.key;
+    mixSize = 0;
+    reviewMode = true;
     startNewSession();
   }
 
@@ -236,6 +252,7 @@
     chapterCards = deck.cards;
     chapterKey = deck.key;
     mixSize = r.size;
+    reviewMode = false;
     startNewSession();
   }
 
@@ -250,6 +267,7 @@
     if (!cards.length) return;
     session = {
       nr: isReview && session ? session.nr : (isReview ? state.sessions : Store.startSession(state)),
+      topic: deck.key,     // Menü, in dessen Liste „Zum Wiederholen“ falsche Antworten landen
       isReview: !!isReview,
       cards: cards.slice(),
       index: 0,
@@ -263,7 +281,12 @@
   }
 
   function startNewSession() {
-    if (mixSize) {
+    if (reviewMode) {
+      // Gesammelte Fragen zum Wiederholen dieses Menüs
+      var cards = Store.reviewCards(state, deck.key, deck.cards);
+      if (!cards.length) { goTopic(); return; }
+      startSession(shuffle(cards.slice()), false);
+    } else if (mixSize) {
       // Gemischte Runde: Fragen, die zuletzt noch nicht dran waren
       startSession(Store.drawMixed(state, chapterKey, chapterCards, mixSize), false);
     } else {
@@ -291,8 +314,9 @@
     void el.offsetWidth;
     el.style.animation = '';
 
-    $('card-label').textContent = session.isReview ? 'Wiederholung' : 'Frage';
-    el.classList.toggle('repeat', session.isReview);
+    var repeat = session.isReview || reviewMode;
+    $('card-label').textContent = repeat ? 'Wiederholung' : 'Frage';
+    el.classList.toggle('repeat', repeat);
     renderMath($('card-question'), card.question);
     var img = $('card-image');
     if (card.image) {
@@ -384,7 +408,7 @@
       session.wrong.push(card);
       Store.rate(state, card.id, false, session.nr);
     }
-    Store.setReview(state, card.id, !firstTry);
+    Store.markReview(state, session.topic, card.id, !firstTry);
     $('next-btn').hidden = false;
   }
 
@@ -446,7 +470,9 @@
     $('review-btn').hidden = !hasWrong;
     $('home-btn').className = 'btn btn-big ' + (hasWrong ? 'btn-secondary' : 'btn-primary');
     $('home-btn').textContent = hasWrong ? 'Session beenden' : 'Fertig';
-    $('again-session-btn').hidden = hasWrong;
+    // Nach einer fehlerfreien Wiederholungsrunde ist die Liste leer – dann keine weitere Runde anbieten
+    $('again-session-btn').hidden = hasWrong ||
+      (reviewMode && !Store.reviewCards(state, deck.key, deck.cards).length);
 
     show('done');
   }

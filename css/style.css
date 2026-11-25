@@ -343,6 +343,8 @@ h2 { font-size: 1.15rem; margin: 28px 0 6px; }
 .chapter:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
 .chapter-all { background: var(--orange); border-color: var(--orange); }
 .chapter-empty { opacity: 0.6; }
+.chapter-review { border-style: dashed; margin-top: 8px; }
+.chapter-review .chapter-name::before { content: "↻ "; }
 .chapter-text { flex: 1; display: flex; flex-direction: column; }
 .chapter-name { font-size: 1.15rem; font-weight: 800; }
 .chapter-sub { font-size: 0.85rem; color: var(--muted); }

@@ -1,6 +1,6 @@
 ﻿// Service Worker: macht die App offline nutzbar.
 // Nach Änderungen an App-Dateien die Versionsnummer erhöhen, damit alte Caches gelöscht werden.
-var CACHE = 'marthe-v20';
+var CACHE = 'marthe-v21';
 
 var KATEX_FONTS = [
   'AMS-Regular', 'Caligraphic-Bold', 'Caligraphic-Regular', 'Fraktur-Bold', 'Fraktur-Regular',

@@ -134,7 +134,7 @@ In der passenden Datei in `cards/` einen Eintrag ergänzen:
 2. In `js/app.js` ganz oben in `TOPICS` beim Thema `ready: true` setzen.
    „Gemischt“ lädt automatisch die Karten aller drei Themen.
 3. Neue Datei in `sw.js` in die Liste `PRECACHE` eintragen.
-4. In `sw.js` die Versionsnummer erhöhen (z. B. `marthe-v20` → `marthe-v21`), damit
+4. In `sw.js` die Versionsnummer erhöhen (z. B. `marthe-v21` → `marthe-v22`), damit
    installierte Apps alles neu laden. Das gilt nach **jeder** Änderung an den
    App-Dateien.
 
@@ -146,9 +146,14 @@ In der passenden Datei in `cards/` einen Eintrag ergänzen:
 - **Zwei Versuche:** Nach einer falschen Antwort darf man noch einmal wählen;
   nach dem zweiten Fehler wird die richtige Antwort markiert.
 - **Zum Wiederholen:** Jede Frage, die mindestens einmal falsch beantwortet wurde,
-  landet in dieser Liste. Am Ende der Session wird sie angezeigt, und man wählt
-  „Diese Fragen wiederholen“ oder „Session beenden“. Wird eine Frage später beim
-  ersten Versuch richtig beantwortet, verschwindet sie aus der Liste.
+  wird angezeigt, und man wählt „Diese Fragen wiederholen“ oder „Session beenden“.
+- **Fragen zum Wiederholen (im Menü):** Falsch beantwortete Fragen werden außerdem
+  gesammelt – für jedes Menü getrennt (Analysis, Geometrie, Stochastik, Gemischt).
+  Fragen aus „Gemischt“ landen nur in der Liste von „Gemischt“, Fragen aus den
+  Themen nur in der Liste ihres Themas. Gibt es welche, erscheint ganz unten im Menü
+  „Fragen zum Wiederholen“. Wird eine Frage beim ersten Versuch richtig beantwortet,
+  verschwindet sie aus der Liste; war sie wieder falsch, bleibt sie. Die Listen
+  beginnen jeden Tag leer.
 - **Leitner-System mit 3 Boxen:** Neue Fragen starten in Box 1.
   Beim ersten Versuch richtig → eine Box höher; sonst → zurück in Box 1.
   Box 1 kommt jede Session dran, Box 2 jede 2., Box 3 jede 4. Session.

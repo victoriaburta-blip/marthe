@@ -14,7 +14,7 @@
     return {
       v: 1,
       cards: {},          // { [cardId]: { box: 1..3, last: sessionNr } }
-      review: [],         // ids „zum Wiederholen“ (mindestens einmal falsch beantwortet)
+      toReview: {},       // { [thema]: { day: "YYYY-MM-DD", ids: [] } } heute falsch beantwortet
       lastOrder: {},      // { [kapitel]: "id,id,…" } Reihenfolge der letzten Session
       drawn: {},          // { [gemischt]: [ids] } in diesem Durchgang schon gezogene Fragen
       sessions: 0,        // Anzahl begonnener Sessions
@@ -36,9 +36,16 @@
         s.cards[id] = { box: box, last: last };
       });
     }
-    if (Array.isArray(raw.review)) {
-      s.review = raw.review.filter(function (id, i, arr) {
-        return typeof id === 'string' && id.length <= 64 && arr.indexOf(id) === i;
+    if (raw.toReview && typeof raw.toReview === 'object') {
+      Object.keys(raw.toReview).forEach(function (k) {
+        var e = raw.toReview[k];
+        if (k.length > 64 || !e || !/^\d{4}-\d{2}-\d{2}$/.test(e.day) || !Array.isArray(e.ids)) return;
+        s.toReview[k] = {
+          day: e.day,
+          ids: e.ids.filter(function (id, i, arr) {
+            return typeof id === 'string' && id.length <= 64 && arr.indexOf(id) === i;
+          }).slice(0, 2000)
+        };
       });
     }
     if (raw.lastOrder && typeof raw.lastOrder === 'object') {
@@ -198,15 +205,26 @@
   }
 
   // ---------- Zum Wiederholen ----------
-  function setReview(state, id, on) {
-    var i = state.review.indexOf(id);
-    if (on && i === -1) state.review.push(id);
-    if (!on && i !== -1) state.review.splice(i, 1);
+  // Jedes Menü (Analysis, Geometrie, Stochastik, Gemischt) hat eine eigene Liste.
+  // Sie gilt nur für den heutigen Tag und beginnt jeden Tag leer.
+  function reviewIds(state, topic) {
+    var e = state.toReview[topic];
+    return e && e.day === today() ? e.ids : [];
+  }
+
+  // wrong = true: mindestens einmal falsch → auf die Liste; sonst (beim ersten Versuch richtig) → runter.
+  function markReview(state, topic, id, wrong) {
+    var e = state.toReview[topic];
+    if (!e || e.day !== today()) e = state.toReview[topic] = { day: today(), ids: [] };
+    var i = e.ids.indexOf(id);
+    if (wrong && i === -1) e.ids.push(id);
+    if (!wrong && i !== -1) e.ids.splice(i, 1);
     save(state);
   }
 
-  function reviewCount(state, cards) {
-    return cards.filter(function (c) { return state.review.indexOf(c.id) !== -1; }).length;
+  function reviewCards(state, topic, cards) {
+    var ids = reviewIds(state, topic);
+    return cards.filter(function (c) { return ids.indexOf(c.id) !== -1; });
   }
 
   // Wird am Ende einer vollständigen Session aufgerufen.
@@ -250,8 +268,8 @@
     rate: rate,
     shuffledOrder: shuffledOrder,
     drawMixed: drawMixed,
-    setReview: setReview,
-    reviewCount: reviewCount,
+    markReview: markReview,
+    reviewCards: reviewCards,
     completeSession: completeSession,
     currentStreak: currentStreak,
     learnedToday: learnedToday,
