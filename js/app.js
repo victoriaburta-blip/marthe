@@ -6,7 +6,7 @@
   // Themen der Startseite. Ein Thema freischalten: `ready: true` setzen
   // und die Karten-Datei in /cards anlegen.
   var TOPICS = {
-    analysis:   { name: 'Analysis',   files: ['cards/analysis.json'],   ready: false },
+    analysis:   { name: 'Analysis',   files: ['cards/analysis.json'],   ready: true },
     geometrie:  { name: 'Geometrie',  files: ['cards/geometrie.json'],  ready: true },
     stochastik: { name: 'Stochastik', files: ['cards/stochastik.json'], ready: false },
     gemischt:   {
@@ -115,10 +115,12 @@
   // ---------- Startseite ----------
   function renderStart() {
     $('start-streak').textContent = '🔥 ' + Store.currentStreak(state);
-    var geo = deckCache['cards/geometrie.json'];
-    $('tile-geometrie-sub').textContent = geo
-      ? geo.cards.length + (geo.cards.length === 1 ? ' Frage' : ' Fragen')
-      : '';
+    ['analysis', 'geometrie'].forEach(function (key) {
+      var d = deckCache['cards/' + key + '.json'];
+      var n = d ? d.cards.length : -1;
+      $('tile-' + key + '-sub').textContent =
+        n < 0 ? '' : n === 0 ? 'noch keine Fragen' : n + (n === 1 ? ' Frage' : ' Fragen');
+    });
   }
 
   function goStart() {
@@ -486,7 +488,8 @@
 
   bind();
   renderStart();
-  // Geometrie vorladen, damit die Kachel den Fortschritt zeigt
+  // Freigeschaltete Themen vorladen, damit die Kacheln die Fragenzahl zeigen
+  loadFile('cards/analysis.json').then(renderStart);
   loadFile('cards/geometrie.json').then(renderStart);
 
   if ('serviceWorker' in navigator) {

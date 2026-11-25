@@ -5,7 +5,7 @@ kurze tägliche Sessions mit Multiple-Choice-Fragen, Leitner-System und Streak.
 Reines HTML/CSS/JavaScript, kein Framework, kein Backend, keine Tracker.
 
 Auf der Startseite wählt man: **Analysis, Geometrie, Stochastik** oder **Gemischt**.
-Aktuell ist nur **Geometrie** freigeschaltet; die anderen zeigen „Diese Seite wird
+Freigeschaltet sind **Geometrie** und **Analysis** (Kapitel angelegt, Fragen folgen); die anderen zeigen „Diese Seite wird
 noch bearbeitet“.
 
 ## Ordnerstruktur
@@ -15,7 +15,7 @@ mathe-karten/
 ├── index.html          App (Startseite, Thema, Session, Ergebnis, Export/Import)
 ├── cards/
 │   ├── geometrie.json  Lernkarten Geometrie (aktiv)
-│   └── analysis.json   Lernkarten Analysis/Ableitungen (noch nicht freigeschaltet)
+│   └── analysis.json   Kapitel Analysis (Fragen folgen) + alte Karteikarten zu Ableitungen
 ├── manifest.json       PWA-Manifest (Name, Farben, Icons)
 ├── sw.js               Service Worker (Offline-Cache)
 ├── impressum.html      Platzhalter, selbst ausfüllen
@@ -134,7 +134,7 @@ In der passenden Datei in `cards/` einen Eintrag ergänzen:
 2. In `js/app.js` ganz oben in `TOPICS` beim Thema `ready: true` setzen.
    „Gemischt“ lädt automatisch die Karten aller drei Themen.
 3. Neue Datei in `sw.js` in die Liste `PRECACHE` eintragen.
-4. In `sw.js` die Versionsnummer erhöhen (z. B. `marthe-v17` → `marthe-v18`), damit
+4. In `sw.js` die Versionsnummer erhöhen (z. B. `marthe-v18` → `marthe-v19`), damit
    installierte Apps alles neu laden. Das gilt nach **jeder** Änderung an den
    App-Dateien.
 

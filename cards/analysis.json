@@ -1,5 +1,17 @@
 {
-  "topic": "Analysis – Ableitungen",
+  "topic": "Analysis",
+  "chapters": [
+    { "id": "eigenschaften", "name": "Eigenschaften von Funktionen" },
+    { "id": "linear", "name": "Lineare Funktionen" },
+    { "id": "quadratisch", "name": "Quadratische Funktionen" },
+    { "id": "wurzel", "name": "Wurzelfunktionen" },
+    { "id": "potenz", "name": "Potenzfunktionen" },
+    { "id": "polynom", "name": "Polynomfunktionen" },
+    { "id": "gebrochenrational", "name": "Gebrochenrationale Funktionen" },
+    { "id": "exponential", "name": "Exponentialfunktionen" },
+    { "id": "logarithmus", "name": "Logarithmusfunktionen" },
+    { "id": "trigonometrisch", "name": "Trigonometrische Funktionen" }
+  ],
   "cards": [
     {
       "id": "abl-01",
